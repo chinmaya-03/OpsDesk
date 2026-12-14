@@ -7,6 +7,12 @@ import Incident, {
 import User from '../models/user.model.js';
 import AppError from '../utils/AppError.js';
 import { notifyIncidentCreated, notifyIncidentUpdated } from '../realtime/notifications.js';
+import {
+  buildVisibilityFilter,
+  canChangeStatus,
+  canEditIncident,
+  isTransitionAllowed,
+} from './incidentRules.js';
 
 const USER_SUMMARY_FIELDS = 'name email role';
 const SERVICE_SUMMARY_FIELDS = 'name url status';
@@ -20,35 +26,8 @@ const FILTERABLE_FIELDS = {
 const DEFAULT_PAGE_SIZE = 20;
 const MAX_PAGE_SIZE = 100;
 
-// The incident lifecycle: which statuses each status may move to next.
-const ALLOWED_STATUS_TRANSITIONS = {
-  open: ['in_progress'],
-  in_progress: ['resolved'],
-  resolved: ['closed', 'in_progress'],
-  closed: [],
-};
-
 // ---------- Helpers ----------
-
-// The single rule for "which incidents can this user see?", used by every endpoint.
-// Exported so the dashboard stats (incidentStats.service.js) count only what the user may see.
-export const buildVisibilityFilter = (currentUser) => {
-  if (currentUser.role === 'admin') {
-    return {};
-  }
-
-  if (currentUser.role === 'engineer') {
-    return {
-      $or: [
-        { assignedTo: currentUser._id },
-        { assignedTo: null },
-        { reportedBy: currentUser._id },
-      ],
-    };
-  }
-
-  return { reportedBy: currentUser._id };
-};
+// (The permission and lifecycle rules live in incidentRules.js.)
 
 const applyQueryFilters = (filter, query) => {
   for (const [field, allowedValues] of Object.entries(FILTERABLE_FIELDS)) {
@@ -99,37 +78,6 @@ const populateIncident = (incident) => {
   ]);
 };
 
-// reportedBy is null for monitoring incidents, and assignedTo is null until someone is assigned.
-const isSameUser = (userId, currentUser) => {
-  if (userId === null) {
-    return false;
-  }
-  return userId.equals(currentUser._id);
-};
-
-const canChangeStatus = (incident, currentUser, newStatus) => {
-  if (currentUser.role === 'admin') {
-    return true;
-  }
-
-  const isReporter = isSameUser(incident.reportedBy, currentUser);
-  const isAssignee = isSameUser(incident.assignedTo, currentUser);
-
-  // Only the reporter confirms the fix by closing the incident.
-  if (newStatus === 'closed') {
-    return isReporter;
-  }
-
-  // Reopening a resolved incident: the reporter says "still broken", or the engineer takes it back.
-  const isReopening = incident.status === 'resolved' && newStatus === 'in_progress';
-  if (isReopening) {
-    return isReporter || isAssignee;
-  }
-
-  // Starting work and resolving belong to the assigned engineer.
-  return isAssignee;
-};
-
 // ---------- Incident details (Task 9) ----------
 
 export const createIncident = async (currentUser, { title, description, priority, category }) => {
@@ -178,12 +126,7 @@ export const findIncidentById = async (incidentId, currentUser) => {
 export const updateIncidentDetails = async (incidentId, currentUser, updates) => {
   const incident = await findVisibleIncident(incidentId, currentUser);
 
-  const isAdmin = currentUser.role === 'admin';
-  const isReporter = isSameUser(incident.reportedBy, currentUser);
-  const isOpen = incident.status === 'open';
-  const canEdit = isAdmin || (isReporter && isOpen);
-
-  if (!canEdit) {
+  if (!canEditIncident(incident, currentUser)) {
     throw new AppError('Only admins, or the reporter while the incident is open, can edit it', 403);
   }
 
@@ -236,8 +179,7 @@ export const changeIncidentStatus = async (incidentId, newStatus, currentUser) =
 
   const incident = await findVisibleIncident(incidentId, currentUser);
 
-  const allowedNextStatuses = ALLOWED_STATUS_TRANSITIONS[incident.status];
-  if (!allowedNextStatuses.includes(newStatus)) {
+  if (!isTransitionAllowed(incident.status, newStatus)) {
     throw new AppError(`Cannot change status from ${incident.status} to ${newStatus}`, 409);
   }
 
