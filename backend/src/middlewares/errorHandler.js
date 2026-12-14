@@ -1,8 +1,28 @@
 import env from '../config/env.js';
 
+const normalizeError = (err) => {
+  if (err.name === 'ValidationError') {
+    return {
+      statusCode: 400,
+      message: 'Validation failed',
+      details: Object.values(err.errors).map((error) => error.message),
+    };
+  }
+
+  if (err.code === 11000) {
+    const field = Object.keys(err.keyValue)[0];
+    return { statusCode: 409, message: `An account with this ${field} already exists` };
+  }
+
+  return {
+    statusCode: err.statusCode || err.status || 500,
+    message: err.message,
+  };
+};
+
 // Express identifies error middleware by its 4 parameters, so `next` must stay even though it is unused.
 export const errorHandler = (err, req, res, next) => {
-  const statusCode = err.statusCode || err.status || 500;
+  const { statusCode, message, details } = normalizeError(err);
   const isServerError = statusCode >= 500;
   const isProduction = env.nodeEnv === 'production';
 
@@ -12,7 +32,8 @@ export const errorHandler = (err, req, res, next) => {
 
   res.status(statusCode).json({
     success: false,
-    message: isServerError && isProduction ? 'Internal server error' : err.message,
+    message: isServerError && isProduction ? 'Internal server error' : message,
+    ...(details && { details }),
     ...(!isProduction && { stack: err.stack }),
   });
 };
