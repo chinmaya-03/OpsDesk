@@ -1,6 +1,6 @@
 import Service, { SERVICE_STATUSES } from '../models/service.model.js';
 import AppError from '../utils/AppError.js';
-import { checkServiceHealth } from './healthCheck.service.js';
+import { monitorService } from './monitoring.service.js';
 
 const EDITABLE_FIELDS = ['name', 'url', 'description', 'isMonitored'];
 
@@ -66,7 +66,8 @@ export const deleteService = async (serviceId) => {
   await service.deleteOne();
 };
 
+// A manual check follows the same rules as the automatic one, so it can also open incidents.
 export const runHealthCheck = async (serviceId) => {
   const service = await getServiceById(serviceId);
-  return checkServiceHealth(service);
+  return monitorService(service);
 };

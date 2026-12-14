@@ -13,6 +13,7 @@ const env = {
   jwtSecret: process.env.JWT_SECRET,
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '1d',
   clientUrl: process.env.CLIENT_URL || 'http://localhost:5173',
+  healthCheckIntervalSeconds: Number(process.env.HEALTH_CHECK_INTERVAL_SECONDS) || 60,
 };
 
 export default env;
