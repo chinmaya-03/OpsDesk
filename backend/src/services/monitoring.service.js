@@ -1,5 +1,10 @@
 import Incident from '../models/incident.model.js';
 import { checkServiceHealth } from './healthCheck.service.js';
+import {
+  notifyIncidentCreated,
+  notifyIncidentUpdated,
+  notifyServiceStatusChanged,
+} from '../realtime/notifications.js';
 
 // Incidents that are still being worked on. Resolved or closed ones don't count.
 const ACTIVE_INCIDENT_STATUSES = ['open', 'in_progress'];
@@ -32,6 +37,7 @@ const openIncidentForOutage = async (service) => {
     service: service._id,
   });
 
+  notifyIncidentCreated(incident);
   console.log(`[monitor] ${service.name} is DOWN, opened ${incident.incidentNumber}`);
 };
 
@@ -47,6 +53,7 @@ const noteRecovery = async (service) => {
     message: `${service.name} is responding again (${service.lastResponseTimeMs} ms). Please verify and resolve this incident.`,
   });
   await incident.save();
+  notifyIncidentUpdated(incident, 'commented');
 
   console.log(`[monitor] ${service.name} is back UP, commented on ${incident.incidentNumber}`);
 };
@@ -58,6 +65,11 @@ export const monitorService = async (service) => {
 
   const wentDown = previousStatus !== 'down' && service.status === 'down';
   const cameBackUp = previousStatus === 'down' && service.status === 'up';
+  const statusChanged = previousStatus !== service.status;
+
+  if (statusChanged) {
+    notifyServiceStatusChanged(service, previousStatus);
+  }
 
   if (wentDown) {
     await openIncidentForOutage(service);

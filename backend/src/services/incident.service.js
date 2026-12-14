@@ -6,6 +6,7 @@ import Incident, {
 } from '../models/incident.model.js';
 import User from '../models/user.model.js';
 import AppError from '../utils/AppError.js';
+import { notifyIncidentCreated, notifyIncidentUpdated } from '../realtime/notifications.js';
 
 const USER_SUMMARY_FIELDS = 'name email role';
 const SERVICE_SUMMARY_FIELDS = 'name url status';
@@ -139,6 +140,7 @@ export const createIncident = async (currentUser, { title, description, priority
     reportedBy: currentUser._id,
   });
 
+  notifyIncidentCreated(incident);
   return populateIncident(incident);
 };
 
@@ -194,6 +196,7 @@ export const updateIncidentDetails = async (incidentId, currentUser, updates) =>
   }
 
   await incident.save();
+  notifyIncidentUpdated(incident, 'edited');
   return populateIncident(incident);
 };
 
@@ -221,6 +224,7 @@ export const assignIncident = async (incidentId, engineerId, currentUser) => {
 
   incident.assignedTo = engineer._id;
   await incident.save();
+  notifyIncidentUpdated(incident, 'assigned');
   return populateIncident(incident);
 };
 
@@ -261,6 +265,7 @@ export const changeIncidentStatus = async (incidentId, newStatus, currentUser) =
 
   incident.status = newStatus;
   await incident.save();
+  notifyIncidentUpdated(incident, 'status_changed');
   return populateIncident(incident);
 };
 
@@ -273,5 +278,6 @@ export const addComment = async (incidentId, message, currentUser) => {
 
   incident.comments.push({ author: currentUser._id, message });
   await incident.save();
+  notifyIncidentUpdated(incident, 'commented');
   return populateIncident(incident);
 };
