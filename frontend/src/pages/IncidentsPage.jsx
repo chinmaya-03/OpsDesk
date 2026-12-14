@@ -1,14 +1,19 @@
 import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { fetchIncidents } from '../api/incidents.js';
+import ErrorAlert from '../components/ErrorAlert.jsx';
+import { useSocketEvent } from '../hooks/useSocketEvent.js';
 import IncidentFilters from '../components/incidents/IncidentFilters.jsx';
 import IncidentTable from '../components/incidents/IncidentTable.jsx';
 import Pagination from '../components/Pagination.jsx';
 import { getErrorMessage } from '../utils/getErrorMessage.js';
+import { usePageTitle } from '../hooks/usePageTitle.js';
 
 const PAGE_SIZE = 10;
 
 function IncidentsPage() {
+  usePageTitle('Incidents');
+
   // Filters and page number live in the URL (/incidents?status=open&page=2), so the
   // back button works and a filtered list can be bookmarked or shared.
   const [searchParams, setSearchParams] = useSearchParams();
@@ -22,7 +27,16 @@ function IncidentsPage() {
     errorMessage: '',
   });
 
-  // Fetch again every time the filters or page in the URL change.
+  // Goes up by one whenever the server says an incident was created or changed.
+  // It is listed in the effect below, so a change makes the list load again.
+  const [refreshCount, setRefreshCount] = useState(0);
+  const refreshList = () => {
+    setRefreshCount((count) => count + 1);
+  };
+  useSocketEvent('incident:created', refreshList);
+  useSocketEvent('incident:updated', refreshList);
+
+  // Fetch again every time the filters or page in the URL change (or a live update arrives).
   useEffect(() => {
     let isCancelled = false;
 
@@ -47,7 +61,7 @@ function IncidentsPage() {
     return () => {
       isCancelled = true;
     };
-  }, [queryString]);
+  }, [queryString, refreshCount]);
 
   // Still loading if the results on screen are for a different URL than the current one.
   const isLoading = result.loadedFor !== queryString;
@@ -84,15 +98,16 @@ function IncidentsPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold">Incidents</h1>
+      <div className="flex items-center justify-between">
+        <h1 className="text-2xl font-semibold">Incidents</h1>
+        <Link to="/incidents/new" className="rounded-md bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800">
+          Report incident
+        </Link>
+      </div>
 
       <IncidentFilters values={filterValues} onChange={handleFilterChange} onClear={handleClearFilters} />
 
-      {result.errorMessage && (
-        <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
-          {result.errorMessage}
-        </p>
-      )}
+      <ErrorAlert message={result.errorMessage} />
 
       {isLoading && !hasIncidents && <p className="text-slate-500">Loading incidents...</p>}
 

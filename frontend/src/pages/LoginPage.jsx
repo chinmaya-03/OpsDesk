@@ -4,8 +4,11 @@ import AuthCard from '../components/AuthCard.jsx';
 import FormField from '../components/FormField.jsx';
 import { useAuth } from '../hooks/useAuth.js';
 import { getErrorMessage } from '../utils/getErrorMessage.js';
+import { usePageTitle } from '../hooks/usePageTitle.js';
 
 function LoginPage() {
+  usePageTitle('Log in');
+
   const { user, login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();

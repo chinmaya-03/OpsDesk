@@ -20,6 +20,22 @@ export const INCIDENT_SOURCES = [
   { value: 'monitoring', label: 'Monitoring' },
 ];
 
+export const INCIDENT_CATEGORIES = [
+  { value: 'network', label: 'Network' },
+  { value: 'hardware', label: 'Hardware' },
+  { value: 'software', label: 'Software' },
+  { value: 'access', label: 'Access' },
+  { value: 'other', label: 'Other' },
+];
+
+export const getCategoryLabel = (category) => {
+  const match = INCIDENT_CATEGORIES.find((item) => item.value === category);
+  if (match) {
+    return match.label;
+  }
+  return category;
+};
+
 export const getStatusLabel = (status) => {
   const match = INCIDENT_STATUSES.find((item) => item.value === status);
   if (match) {

@@ -4,9 +4,11 @@ export const TOKEN_STORAGE_KEY = 'opsdesk_token';
 
 // One configured Axios instance for the whole app. Every API module imports this
 // instead of calling axios directly, so the base URL and token logic live in one place.
+// Vite only exposes environment variables that start with VITE_.
+export const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+
 const apiClient = axios.create({
-  // Vite only exposes environment variables that start with VITE_.
-  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:5000/api',
+  baseURL: API_BASE_URL,
   timeout: 10000,
 });
 

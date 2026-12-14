@@ -1,10 +1,23 @@
 import { Link, NavLink, Outlet, useNavigate } from 'react-router';
 import { useAuth } from '../hooks/useAuth.js';
+import LiveNotifications from './LiveNotifications.jsx';
 
+// adminOnly links are hidden from everyone else.
 const NAV_LINKS = [
-  { to: '/', label: 'Home' },
-  { to: '/incidents', label: 'Incidents' },
+  { to: '/', label: 'Dashboard', adminOnly: false },
+  { to: '/incidents', label: 'Incidents', adminOnly: false },
+  { to: '/services', label: 'Services', adminOnly: false },
+  { to: '/users', label: 'Users', adminOnly: true },
 ];
+
+const getVisibleLinks = (user) => {
+  return NAV_LINKS.filter((link) => {
+    if (link.adminOnly) {
+      return user.role === 'admin';
+    }
+    return true;
+  });
+};
 
 // NavLink tells us whether its page is the one currently open, so we can highlight it.
 const getNavLinkClass = ({ isActive }) => {
@@ -26,15 +39,16 @@ function Layout() {
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
       <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
-          <div className="flex items-center gap-8">
+        {/* flex-wrap lets the menu drop to a second line on narrow (phone) screens. */}
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 sm:py-4">
+          <div className="flex flex-wrap items-center gap-x-8 gap-y-2">
             <Link to="/" className="text-xl font-bold text-blue-700">
               OpsDesk
             </Link>
 
             {user && (
               <nav className="flex gap-1 text-sm">
-                {NAV_LINKS.map((link) => (
+                {getVisibleLinks(user).map((link) => (
                   <NavLink key={link.to} to={link.to} end={link.to === '/'} className={getNavLinkClass}>
                     {link.label}
                   </NavLink>
@@ -63,7 +77,10 @@ function Layout() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-6 py-8">
+      {/* Pop-ups for live events, only while someone is logged in. */}
+      {user && <LiveNotifications />}
+
+      <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
         {/* The matching child route's page is shown here. */}
         <Outlet />
       </main>
