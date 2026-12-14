@@ -31,7 +31,8 @@ const ALLOWED_STATUS_TRANSITIONS = {
 // ---------- Helpers ----------
 
 // The single rule for "which incidents can this user see?", used by every endpoint.
-const buildVisibilityFilter = (currentUser) => {
+// Exported so the dashboard stats (incidentStats.service.js) count only what the user may see.
+export const buildVisibilityFilter = (currentUser) => {
   if (currentUser.role === 'admin') {
     return {};
   }
@@ -140,7 +141,7 @@ export const createIncident = async (currentUser, { title, description, priority
     reportedBy: currentUser._id,
   });
 
-  notifyIncidentCreated(incident);
+  notifyIncidentCreated(incident, currentUser);
   return populateIncident(incident);
 };
 
@@ -196,7 +197,7 @@ export const updateIncidentDetails = async (incidentId, currentUser, updates) =>
   }
 
   await incident.save();
-  notifyIncidentUpdated(incident, 'edited');
+  notifyIncidentUpdated(incident, 'edited', currentUser);
   return populateIncident(incident);
 };
 
@@ -224,7 +225,7 @@ export const assignIncident = async (incidentId, engineerId, currentUser) => {
 
   incident.assignedTo = engineer._id;
   await incident.save();
-  notifyIncidentUpdated(incident, 'assigned');
+  notifyIncidentUpdated(incident, 'assigned', currentUser);
   return populateIncident(incident);
 };
 
@@ -265,7 +266,7 @@ export const changeIncidentStatus = async (incidentId, newStatus, currentUser) =
 
   incident.status = newStatus;
   await incident.save();
-  notifyIncidentUpdated(incident, 'status_changed');
+  notifyIncidentUpdated(incident, 'status_changed', currentUser);
   return populateIncident(incident);
 };
 
@@ -278,6 +279,6 @@ export const addComment = async (incidentId, message, currentUser) => {
 
   incident.comments.push({ author: currentUser._id, message });
   await incident.save();
-  notifyIncidentUpdated(incident, 'commented');
+  notifyIncidentUpdated(incident, 'commented', currentUser);
   return populateIncident(incident);
 };

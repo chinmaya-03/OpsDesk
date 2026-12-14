@@ -30,17 +30,28 @@ const summarizeIncident = (incident) => {
   };
 };
 
+// The id of whoever caused the event, or null when OpsDesk itself did (monitoring).
+// The browser uses it to skip pop-up messages about the user's own actions.
+const toActorId = (actor) => {
+  if (!actor) {
+    return null;
+  }
+  return actor._id.toString();
+};
+
 // Call with the incident before populate(), so reportedBy and assignedTo are still plain ids.
-export const notifyIncidentCreated = (incident) => {
+export const notifyIncidentCreated = (incident, actor = null) => {
   emitToRooms(getIncidentRooms(incident), 'incident:created', {
+    actorId: toActorId(actor),
     incident: summarizeIncident(incident),
   });
 };
 
 // action is one of: 'edited', 'assigned', 'status_changed', 'commented'
-export const notifyIncidentUpdated = (incident, action) => {
+export const notifyIncidentUpdated = (incident, action, actor = null) => {
   emitToRooms(getIncidentRooms(incident), 'incident:updated', {
     action,
+    actorId: toActorId(actor),
     incident: summarizeIncident(incident),
   });
 };
