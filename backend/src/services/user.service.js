@@ -1,5 +1,6 @@
 import User, { USER_ROLES } from '../models/user.model.js';
 import AppError from '../utils/AppError.js';
+import { disconnectUser } from '../realtime/socket.js';
 
 const assertValidRole = (role) => {
   if (!USER_ROLES.includes(role)) {
@@ -41,7 +42,11 @@ export const updateUserRole = async (userId, role, currentUserId) => {
 
   const user = await getUserById(userId);
   user.role = role;
-  return user.save();
+  await user.save();
+
+  // Their live connection still sits in the old role's room, so make them reconnect.
+  disconnectUser(userId);
+  return user;
 };
 
 export const updateUserStatus = async (userId, isActive, currentUserId) => {
@@ -52,5 +57,11 @@ export const updateUserStatus = async (userId, isActive, currentUserId) => {
 
   const user = await getUserById(userId);
   user.isActive = isActive;
-  return user.save();
+  await user.save();
+
+  // A deactivated user must stop receiving live updates immediately.
+  if (!isActive) {
+    disconnectUser(userId);
+  }
+  return user;
 };
