@@ -11,7 +11,7 @@ const normalizeError = (err) => {
 
   if (err.code === 11000) {
     const field = Object.keys(err.keyValue)[0];
-    return { statusCode: 409, message: `An account with this ${field} already exists` };
+    return { statusCode: 409, message: `This ${field} is already in use` };
   }
 
   return {
