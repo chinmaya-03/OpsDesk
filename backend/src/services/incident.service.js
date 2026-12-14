@@ -3,9 +3,11 @@ import Incident, {
   INCIDENT_STATUSES,
   INCIDENT_CATEGORIES,
 } from '../models/incident.model.js';
+import User from '../models/user.model.js';
 import AppError from '../utils/AppError.js';
 
 const USER_SUMMARY_FIELDS = 'name email role';
+const POPULATED_PATHS = 'reportedBy assignedTo comments.author';
 const EDITABLE_FIELDS = ['title', 'description', 'priority', 'category'];
 const FILTERABLE_FIELDS = {
   status: INCIDENT_STATUSES,
@@ -15,7 +17,17 @@ const FILTERABLE_FIELDS = {
 const DEFAULT_PAGE_SIZE = 20;
 const MAX_PAGE_SIZE = 100;
 
-// The single rule for "which incidents can this user see?", used by both the list and the detail endpoints.
+// The incident lifecycle: which statuses each status may move to next.
+const ALLOWED_STATUS_TRANSITIONS = {
+  open: ['in_progress'],
+  in_progress: ['resolved'],
+  resolved: ['closed', 'in_progress'],
+  closed: [],
+};
+
+// ---------- Helpers ----------
+
+// The single rule for "which incidents can this user see?", used by every endpoint.
 const buildVisibilityFilter = (currentUser) => {
   if (currentUser.role === 'admin') {
     return {};
@@ -76,6 +88,35 @@ const findVisibleIncident = async (incidentId, currentUser) => {
   return incident;
 };
 
+const populateIncident = (incident) => {
+  return incident.populate(POPULATED_PATHS, USER_SUMMARY_FIELDS);
+};
+
+const canChangeStatus = (incident, currentUser, newStatus) => {
+  if (currentUser.role === 'admin') {
+    return true;
+  }
+
+  const isReporter = incident.reportedBy.equals(currentUser._id);
+  const isAssignee = incident.assignedTo !== null && incident.assignedTo.equals(currentUser._id);
+
+  // Only the reporter confirms the fix by closing the incident.
+  if (newStatus === 'closed') {
+    return isReporter;
+  }
+
+  // Reopening a resolved incident: the reporter says "still broken", or the engineer takes it back.
+  const isReopening = incident.status === 'resolved' && newStatus === 'in_progress';
+  if (isReopening) {
+    return isReporter || isAssignee;
+  }
+
+  // Starting work and resolving belong to the assigned engineer.
+  return isAssignee;
+};
+
+// ---------- Incident details (Task 9) ----------
+
 export const createIncident = async (currentUser, { title, description, priority, category }) => {
   const incident = await Incident.create({
     title,
@@ -85,7 +126,7 @@ export const createIncident = async (currentUser, { title, description, priority
     reportedBy: currentUser._id,
   });
 
-  return incident.populate('reportedBy assignedTo', USER_SUMMARY_FIELDS);
+  return populateIncident(incident);
 };
 
 export const findIncidents = async (currentUser, query) => {
@@ -96,7 +137,9 @@ export const findIncidents = async (currentUser, query) => {
   const requestedLimit = parsePositiveInteger(query.limit, DEFAULT_PAGE_SIZE, 'limit');
   const limit = Math.min(requestedLimit, MAX_PAGE_SIZE);
 
+  // Comments are left out of the list to keep it small; they are shown on the detail endpoint.
   const incidents = await Incident.find(filter)
+    .select('-comments')
     .populate('reportedBy assignedTo', USER_SUMMARY_FIELDS)
     .sort({ createdAt: -1 })
     .skip((page - 1) * limit)
@@ -112,7 +155,7 @@ export const findIncidents = async (currentUser, query) => {
 
 export const findIncidentById = async (incidentId, currentUser) => {
   const incident = await findVisibleIncident(incidentId, currentUser);
-  return incident.populate('reportedBy assignedTo', USER_SUMMARY_FIELDS);
+  return populateIncident(incident);
 };
 
 export const updateIncidentDetails = async (incidentId, currentUser, updates) => {
@@ -137,5 +180,84 @@ export const updateIncidentDetails = async (incidentId, currentUser, updates) =>
   }
 
   await incident.save();
-  return incident.populate('reportedBy assignedTo', USER_SUMMARY_FIELDS);
+  return populateIncident(incident);
+};
+
+// ---------- Workflow (Task 10) ----------
+
+export const assignIncident = async (incidentId, engineerId, currentUser) => {
+  if (!engineerId) {
+    throw new AppError('engineerId is required', 400);
+  }
+
+  const incident = await findVisibleIncident(incidentId, currentUser);
+  if (incident.status === 'closed') {
+    throw new AppError('Closed incidents cannot be reassigned', 409);
+  }
+
+  const engineer = await User.findById(engineerId);
+  if (!engineer) {
+    throw new AppError('Engineer not found', 404);
+  }
+
+  const isActiveEngineer = engineer.role === 'engineer' && engineer.isActive;
+  if (!isActiveEngineer) {
+    throw new AppError('Incidents can only be assigned to active engineers', 400);
+  }
+
+  incident.assignedTo = engineer._id;
+  await incident.save();
+  return populateIncident(incident);
+};
+
+export const changeIncidentStatus = async (incidentId, newStatus, currentUser) => {
+  if (!INCIDENT_STATUSES.includes(newStatus)) {
+    throw new AppError(`status must be one of: ${INCIDENT_STATUSES.join(', ')}`, 400);
+  }
+
+  const incident = await findVisibleIncident(incidentId, currentUser);
+
+  const allowedNextStatuses = ALLOWED_STATUS_TRANSITIONS[incident.status];
+  if (!allowedNextStatuses.includes(newStatus)) {
+    throw new AppError(`Cannot change status from ${incident.status} to ${newStatus}`, 409);
+  }
+
+  if (!canChangeStatus(incident, currentUser, newStatus)) {
+    throw new AppError('You are not allowed to make this status change', 403);
+  }
+
+  if (newStatus === 'in_progress' && incident.assignedTo === null) {
+    throw new AppError('Assign an engineer before starting work', 409);
+  }
+
+  const now = new Date();
+
+  if (newStatus === 'resolved') {
+    incident.resolvedAt = now;
+  }
+
+  if (newStatus === 'closed') {
+    incident.closedAt = now;
+  }
+
+  // Reopened: the previous resolution no longer counts.
+  if (newStatus === 'in_progress') {
+    incident.resolvedAt = null;
+  }
+
+  incident.status = newStatus;
+  await incident.save();
+  return populateIncident(incident);
+};
+
+export const addComment = async (incidentId, message, currentUser) => {
+  const incident = await findVisibleIncident(incidentId, currentUser);
+
+  if (incident.status === 'closed') {
+    throw new AppError('Closed incidents cannot receive comments', 409);
+  }
+
+  incident.comments.push({ author: currentUser._id, message });
+  await incident.save();
+  return populateIncident(incident);
 };

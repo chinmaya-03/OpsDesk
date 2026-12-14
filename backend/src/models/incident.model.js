@@ -5,6 +5,23 @@ export const INCIDENT_PRIORITIES = ['P1', 'P2', 'P3', 'P4'];
 export const INCIDENT_STATUSES = ['open', 'in_progress', 'resolved', 'closed'];
 export const INCIDENT_CATEGORIES = ['network', 'hardware', 'software', 'access', 'other'];
 
+const commentSchema = new mongoose.Schema(
+  {
+    author: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      required: [true, 'Comment author is required'],
+    },
+    message: {
+      type: String,
+      required: [true, 'Comment message is required'],
+      trim: true,
+      maxlength: [2000, 'Comment cannot exceed 2000 characters'],
+    },
+  },
+  { timestamps: { createdAt: true, updatedAt: false } }
+);
+
 const incidentSchema = new mongoose.Schema(
   {
     incidentNumber: {
@@ -58,6 +75,15 @@ const incidentSchema = new mongoose.Schema(
       ref: 'User',
       default: null,
     },
+    resolvedAt: {
+      type: Date,
+      default: null,
+    },
+    closedAt: {
+      type: Date,
+      default: null,
+    },
+    comments: [commentSchema],
   },
   {
     timestamps: true,
