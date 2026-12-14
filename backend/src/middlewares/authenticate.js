@@ -23,6 +23,10 @@ export const authenticate = async (req, res, next) => {
     throw new AppError('User no longer exists', 401);
   }
 
+  if (!user.isActive) {
+    throw new AppError('Your account has been deactivated', 401);
+  }
+
   req.user = user;
   next();
 };
