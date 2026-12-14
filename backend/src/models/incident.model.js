@@ -76,7 +76,8 @@ incidentSchema.index({ reportedBy: 1, createdAt: -1 });
 
 // Runs after validation, so invalid incidents never consume a number.
 incidentSchema.pre('save', async function () {
-  if (!this.isNew || this.incidentNumber) {
+  const needsIncidentNumber = this.isNew && !this.incidentNumber;
+  if (!needsIncidentNumber) {
     return;
   }
 
