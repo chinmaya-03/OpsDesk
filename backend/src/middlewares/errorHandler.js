@@ -34,10 +34,18 @@ export const errorHandler = (err, req, res, next) => {
     console.error(err);
   }
 
-  res.status(statusCode).json({
+  const responseBody = {
     success: false,
     message: isServerError && isProduction ? 'Internal server error' : message,
-    ...(details && { details }),
-    ...(!isProduction && { stack: err.stack }),
-  });
+  };
+
+  if (details) {
+    responseBody.details = details;
+  }
+
+  if (!isProduction) {
+    responseBody.stack = err.stack;
+  }
+
+  res.status(statusCode).json(responseBody);
 };
