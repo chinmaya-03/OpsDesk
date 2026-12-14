@@ -1,3 +1,5 @@
+import ErrorAlert from './ErrorAlert.jsx';
+
 // The centered white box shared by the login and register pages.
 function AuthCard({ title, errorMessage, children }) {
   return (
@@ -5,9 +7,9 @@ function AuthCard({ title, errorMessage, children }) {
       <h1 className="text-xl font-semibold">{title}</h1>
 
       {errorMessage && (
-        <p role="alert" className="mt-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
-          {errorMessage}
-        </p>
+        <div className="mt-4">
+          <ErrorAlert message={errorMessage} />
+        </div>
       )}
 
       <div className="mt-4">{children}</div>

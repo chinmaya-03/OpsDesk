@@ -1,21 +1,8 @@
+import { Link } from 'react-router';
 import PriorityBadge from '../PriorityBadge.jsx';
 import StatusBadge from '../StatusBadge.jsx';
 import { formatDateTime } from '../../utils/formatDate.js';
-
-// Monitoring incidents have no person as reporter, so we show the failed service instead.
-const getReporterText = (incident) => {
-  if (incident.source === 'monitoring') {
-    if (incident.service) {
-      return `Monitoring: ${incident.service.name}`;
-    }
-    return 'Monitoring';
-  }
-
-  if (incident.reportedBy) {
-    return incident.reportedBy.name;
-  }
-  return 'Unknown';
-};
+import { getAssigneeText, getReporterText } from '../../utils/incidentText.js';
 
 function IncidentTable({ incidents }) {
   return (
@@ -36,7 +23,9 @@ function IncidentTable({ incidents }) {
             <tr key={incident._id} className="hover:bg-slate-50">
               <td className="px-4 py-3">
                 <div className="font-mono text-xs text-slate-500">{incident.incidentNumber}</div>
-                <div className="font-medium text-slate-900">{incident.title}</div>
+                <Link to={`/incidents/${incident._id}`} className="font-medium text-slate-900 hover:text-blue-700 hover:underline">
+                  {incident.title}
+                </Link>
               </td>
               <td className="px-4 py-3">
                 <PriorityBadge priority={incident.priority} />
@@ -45,9 +34,7 @@ function IncidentTable({ incidents }) {
                 <StatusBadge status={incident.status} />
               </td>
               <td className="px-4 py-3 text-slate-700">{getReporterText(incident)}</td>
-              <td className="px-4 py-3 text-slate-700">
-                {incident.assignedTo ? incident.assignedTo.name : <span className="text-slate-400">Unassigned</span>}
-              </td>
+              <td className="px-4 py-3 text-slate-700">{getAssigneeText(incident)}</td>
               <td className="whitespace-nowrap px-4 py-3 text-slate-500">{formatDateTime(incident.createdAt)}</td>
             </tr>
           ))}

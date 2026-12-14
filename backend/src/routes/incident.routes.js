@@ -7,6 +7,7 @@ import {
   assignEngineer,
   updateStatus,
   postComment,
+  getIncidentStatistics,
 } from '../controllers/incident.controller.js';
 import { authenticate } from '../middlewares/authenticate.js';
 import { authorize } from '../middlewares/authorize.js';
@@ -17,6 +18,8 @@ router.use(authenticate);
 
 router.post('/', reportIncident);
 router.get('/', getIncidents);
+// Must come before '/:id', or Express would read "stats" as an incident id.
+router.get('/stats', getIncidentStatistics);
 router.get('/:id', getIncident);
 router.patch('/:id', editIncident);
 

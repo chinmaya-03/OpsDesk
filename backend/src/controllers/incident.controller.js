@@ -7,6 +7,7 @@ import {
   changeIncidentStatus,
   addComment,
 } from '../services/incident.service.js';
+import { getIncidentStats } from '../services/incidentStats.service.js';
 
 export const reportIncident = async (req, res) => {
   const { title, description, priority, category } = req.body ?? {};
@@ -83,5 +84,14 @@ export const postComment = async (req, res) => {
   res.status(201).json({
     success: true,
     data: { incident },
+  });
+};
+
+export const getIncidentStatistics = async (req, res) => {
+  const stats = await getIncidentStats(req.user, req.query.timezone);
+
+  res.status(200).json({
+    success: true,
+    data: { stats },
   });
 };

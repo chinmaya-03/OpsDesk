@@ -4,10 +4,13 @@ import AuthCard from '../components/AuthCard.jsx';
 import FormField from '../components/FormField.jsx';
 import { useAuth } from '../hooks/useAuth.js';
 import { getErrorMessage } from '../utils/getErrorMessage.js';
+import { usePageTitle } from '../hooks/usePageTitle.js';
 
 const MIN_PASSWORD_LENGTH = 8;
 
 function RegisterPage() {
+  usePageTitle('Create account');
+
   const { user, register } = useAuth();
   const navigate = useNavigate();
 
