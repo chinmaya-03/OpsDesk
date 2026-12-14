@@ -11,4 +11,18 @@ export default defineConfig({
     // so fail loudly instead of silently moving to another port.
     strictPort: true,
   },
+  // Settings for `npm test` (Vitest reads this same file).
+  test: {
+    // jsdom is a fake browser inside Node, so components can render without opening Chrome.
+    environment: 'jsdom',
+    include: ['tests/**/*.test.{js,jsx}'],
+    setupFiles: ['tests/setup.js'],
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.{js,jsx}'],
+      reporter: ['text', 'html', 'lcov'],
+      // A floor, so coverage can only go up. Pages are mostly covered by the e2e tests instead.
+      thresholds: { lines: 30, statements: 30, functions: 25, branches: 30 },
+    },
+  },
 });

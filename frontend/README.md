@@ -21,6 +21,9 @@ The backend must be running (`cd backend && npm run dev`).
 | `npm run build` | Build for production into `dist/` |
 | `npm run preview` | Serve the production build locally |
 | `npm run lint` | Check the code with ESLint |
+| `npm test` | Run the component and page tests once (Vitest + React Testing Library) |
+| `npm run test:watch` | Re-run the tests every time a file is saved |
+| `npm run coverage` | Run the tests and report how much of `src/` they cover |
 
 ## Pages
 

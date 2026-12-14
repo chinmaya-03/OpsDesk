@@ -1,4 +1,4 @@
-// These rules copy the backend's rules (backend/src/services/incident.service.js).
+// These rules copy the backend's rules (backend/src/services/incidentRules.js).
 // They only decide which buttons to SHOW. The server still checks every request,
 // so a hidden button is about a clean screen, not about security.
 
