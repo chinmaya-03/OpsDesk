@@ -21,4 +21,28 @@ apiClient.interceptors.request.use((config) => {
   return config;
 });
 
+// What to do when the server rejects our token. AuthProvider sets this to its logout function.
+let handleUnauthorized = () => {};
+
+export const setUnauthorizedHandler = (handler) => {
+  handleUnauthorized = handler;
+};
+
+// Runs after every failed response. A 401 on a request that carried a token means the
+// token expired or the account was deactivated, so the user is logged out.
+// (A 401 from the login form itself has no token, so it is left for the form to show.)
+apiClient.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const isUnauthorized = error.response && error.response.status === 401;
+    const hadToken = Boolean(error.config && error.config.headers.Authorization);
+
+    if (isUnauthorized && hadToken) {
+      handleUnauthorized();
+    }
+
+    return Promise.reject(error);
+  }
+);
+
 export default apiClient;

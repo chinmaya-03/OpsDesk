@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { getHealth } from '../api/health.js';
+import { useAuth } from '../hooks/useAuth.js';
 
 function HomePage() {
+  const { user } = useAuth();
   const [health, setHealth] = useState(null);
   const [errorMessage, setErrorMessage] = useState('');
 
@@ -21,7 +23,7 @@ function HomePage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold">Welcome to OpsDesk</h1>
+        <h1 className="text-2xl font-semibold">Welcome, {user.name}</h1>
         <p className="mt-1 text-slate-600">IT service management and incident tracking.</p>
       </div>
 
