@@ -1,0 +1,16 @@
+import apiClient from './client.js';
+
+export const loginRequest = async (email, password) => {
+  const response = await apiClient.post('/auth/login', { email, password });
+  return response.data.data; // { user, token }
+};
+
+export const registerRequest = async ({ name, email, password }) => {
+  const response = await apiClient.post('/auth/register', { name, email, password });
+  return response.data.data.user;
+};
+
+export const fetchCurrentUser = async () => {
+  const response = await apiClient.get('/auth/me');
+  return response.data.data.user;
+};
