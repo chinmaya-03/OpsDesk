@@ -3,6 +3,9 @@ import {
   findIncidents,
   findIncidentById,
   updateIncidentDetails,
+  assignIncident,
+  changeIncidentStatus,
+  addComment,
 } from '../services/incident.service.js';
 
 export const reportIncident = async (req, res) => {
@@ -45,6 +48,39 @@ export const editIncident = async (req, res) => {
   });
 
   res.status(200).json({
+    success: true,
+    data: { incident },
+  });
+};
+
+export const assignEngineer = async (req, res) => {
+  const { engineerId } = req.body ?? {};
+
+  const incident = await assignIncident(req.params.id, engineerId, req.user);
+
+  res.status(200).json({
+    success: true,
+    data: { incident },
+  });
+};
+
+export const updateStatus = async (req, res) => {
+  const { status } = req.body ?? {};
+
+  const incident = await changeIncidentStatus(req.params.id, status, req.user);
+
+  res.status(200).json({
+    success: true,
+    data: { incident },
+  });
+};
+
+export const postComment = async (req, res) => {
+  const { message } = req.body ?? {};
+
+  const incident = await addComment(req.params.id, message, req.user);
+
+  res.status(201).json({
     success: true,
     data: { incident },
   });
