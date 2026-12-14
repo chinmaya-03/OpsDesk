@@ -1,4 +1,4 @@
-import rateLimit from 'express-rate-limit';
+import { rateLimit } from 'express-rate-limit';
 import AppError from '../utils/AppError.js';
 
 const FIFTEEN_MINUTES = 15 * 60 * 1000;
