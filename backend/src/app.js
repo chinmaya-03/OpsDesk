@@ -16,7 +16,10 @@ const app = express();
 app.use(helmet());
 app.use(cors({ origin: env.clientUrl }));
 app.use(express.json({ limit: '50kb' }));
-app.use(morgan('dev'));
+// Request logs help during development but only clutter the output of automated tests.
+if (env.nodeEnv !== 'test') {
+  app.use(morgan('dev'));
+}
 
 app.use('/api/health', healthRoutes);
 app.use('/api/auth', authRoutes);

@@ -1,6 +1,6 @@
 import Incident, { INCIDENT_PRIORITIES, INCIDENT_STATUSES } from '../models/incident.model.js';
 import AppError from '../utils/AppError.js';
-import { buildVisibilityFilter } from './incident.service.js';
+import { buildVisibilityFilter } from './incidentRules.js';
 
 const DAYS_TO_SHOW = 14;
 const ACTIVE_STATUSES = ['open', 'in_progress'];
