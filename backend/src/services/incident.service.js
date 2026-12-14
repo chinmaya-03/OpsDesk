@@ -2,17 +2,19 @@ import Incident, {
   INCIDENT_PRIORITIES,
   INCIDENT_STATUSES,
   INCIDENT_CATEGORIES,
+  INCIDENT_SOURCES,
 } from '../models/incident.model.js';
 import User from '../models/user.model.js';
 import AppError from '../utils/AppError.js';
 
 const USER_SUMMARY_FIELDS = 'name email role';
-const POPULATED_PATHS = 'reportedBy assignedTo comments.author';
+const SERVICE_SUMMARY_FIELDS = 'name url status';
 const EDITABLE_FIELDS = ['title', 'description', 'priority', 'category'];
 const FILTERABLE_FIELDS = {
   status: INCIDENT_STATUSES,
   priority: INCIDENT_PRIORITIES,
   category: INCIDENT_CATEGORIES,
+  source: INCIDENT_SOURCES,
 };
 const DEFAULT_PAGE_SIZE = 20;
 const MAX_PAGE_SIZE = 100;
@@ -89,7 +91,18 @@ const findVisibleIncident = async (incidentId, currentUser) => {
 };
 
 const populateIncident = (incident) => {
-  return incident.populate(POPULATED_PATHS, USER_SUMMARY_FIELDS);
+  return incident.populate([
+    { path: 'reportedBy assignedTo comments.author', select: USER_SUMMARY_FIELDS },
+    { path: 'service', select: SERVICE_SUMMARY_FIELDS },
+  ]);
+};
+
+// reportedBy is null for monitoring incidents, and assignedTo is null until someone is assigned.
+const isSameUser = (userId, currentUser) => {
+  if (userId === null) {
+    return false;
+  }
+  return userId.equals(currentUser._id);
 };
 
 const canChangeStatus = (incident, currentUser, newStatus) => {
@@ -97,8 +110,8 @@ const canChangeStatus = (incident, currentUser, newStatus) => {
     return true;
   }
 
-  const isReporter = incident.reportedBy.equals(currentUser._id);
-  const isAssignee = incident.assignedTo !== null && incident.assignedTo.equals(currentUser._id);
+  const isReporter = isSameUser(incident.reportedBy, currentUser);
+  const isAssignee = isSameUser(incident.assignedTo, currentUser);
 
   // Only the reporter confirms the fix by closing the incident.
   if (newStatus === 'closed') {
@@ -141,6 +154,7 @@ export const findIncidents = async (currentUser, query) => {
   const incidents = await Incident.find(filter)
     .select('-comments')
     .populate('reportedBy assignedTo', USER_SUMMARY_FIELDS)
+    .populate('service', SERVICE_SUMMARY_FIELDS)
     .sort({ createdAt: -1 })
     .skip((page - 1) * limit)
     .limit(limit);
@@ -162,7 +176,7 @@ export const updateIncidentDetails = async (incidentId, currentUser, updates) =>
   const incident = await findVisibleIncident(incidentId, currentUser);
 
   const isAdmin = currentUser.role === 'admin';
-  const isReporter = incident.reportedBy.equals(currentUser._id);
+  const isReporter = isSameUser(incident.reportedBy, currentUser);
   const isOpen = incident.status === 'open';
   const canEdit = isAdmin || (isReporter && isOpen);
 
