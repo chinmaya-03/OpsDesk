@@ -9,6 +9,10 @@ const normalizeError = (err) => {
     };
   }
 
+  if (err.name === 'CastError') {
+    return { statusCode: 400, message: `Invalid value for ${err.path}` };
+  }
+
   if (err.code === 11000) {
     const field = Object.keys(err.keyValue)[0];
     return { statusCode: 409, message: `This ${field} is already in use` };

@@ -19,6 +19,10 @@ export const loginUser = async ({ email, password }) => {
     throw new AppError('Invalid email or password', 401);
   }
 
+  if (!user.isActive) {
+    throw new AppError('Your account has been deactivated. Contact an administrator.', 403);
+  }
+
   const token = generateAccessToken(user);
   return { user, token };
 };
