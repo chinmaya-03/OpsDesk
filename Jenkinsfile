@@ -1,3 +1,5 @@
+@Library('Shared') _
+
 pipeline {
   agent any
 
@@ -18,6 +20,8 @@ pipeline {
   environment {
     // A temporary database for the API tests. Never the real Atlas one.
     TEST_MONGO_URI = 'mongodb://127.0.0.1:27018'
+    // Where Jenkins installed the SonarQube scanner.
+    SONAR_HOME = tool 'Sonar'
   }
 
   stages {
@@ -35,7 +39,8 @@ pipeline {
         sh 'docker rm -f opsdesk-ci-mongo || true'
         sh 'docker run -d --name opsdesk-ci-mongo -p 127.0.0.1:27018:27017 mongo:8'
         dir('backend') {
-          sh 'npm test'
+          // Runs all tests and creates the coverage report for SonarQube.
+          sh 'npm run coverage'
         }
       }
     }
@@ -52,8 +57,20 @@ pipeline {
       steps {
         dir('frontend') {
           sh 'npm run lint'
-          sh 'npm test'
+          sh 'npm run coverage'
         }
+      }
+    }
+
+    stage('SonarQube: Code Analysis') {
+      steps {
+        sonarqube_analysis('Sonar', 'opsdesk', 'opsdesk')
+      }
+    }
+
+    stage('SonarQube: Quality Gate') {
+      steps {
+        sonarqube_code_quality()
       }
     }
   }
@@ -64,7 +81,7 @@ pipeline {
       sh 'docker rm -f opsdesk-ci-mongo || true'
     }
     success {
-      echo 'All tests passed.'
+      echo 'All tests and quality checks passed.'
     }
     failure {
       echo 'Build failed. Open the red stage to see why.'
