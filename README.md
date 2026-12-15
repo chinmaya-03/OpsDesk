@@ -2,8 +2,6 @@
 
 Cloud-native ITSM & incident management platform built with the MERN stack.
 
-## Status
-🚧 In development. Backend, frontend and automated tests are complete; the DevOps phase is next.
 
 ## Features
 - **Incidents:** report, assign, work, resolve, close and reopen incidents, with comments and a role-based workflow
