@@ -4,27 +4,27 @@ pipeline {
   agent any
 
   options {
-    // Both builds would need the same MongoDB port, so run one at a time.
     disableConcurrentBuilds()
-    // Stop a stuck build instead of letting it run forever.
     timeout(time: 20, unit: 'MINUTES')
-    // Keep only the last 10 builds, to save disk space.
     buildDiscarder(logRotator(numToKeepStr: '10'))
   }
 
   triggers {
-    // Look for new commits about every 5 minutes.
     pollSCM('H/5 * * * *')
   }
 
   environment {
-    // A temporary database for the API tests. Never the real Atlas one.
     TEST_MONGO_URI = 'mongodb://127.0.0.1:27018'
-    // Where Jenkins installed the SonarQube scanner.
     SONAR_HOME = tool 'Sonar'
   }
 
   stages {
+    stage('Trivy: File System Scan') {
+      steps {
+        trivy_scan()
+      }
+    }
+
     stage('Backend: install') {
       steps {
         dir('backend') {
@@ -35,11 +35,9 @@ pipeline {
 
     stage('Backend: test') {
       steps {
-        // Remove a leftover container from an aborted build, then start a fresh one.
         sh 'docker rm -f opsdesk-ci-mongo || true'
         sh 'docker run -d --name opsdesk-ci-mongo -p 127.0.0.1:27018:27017 mongo:8'
         dir('backend') {
-          // Runs all tests and creates the coverage report for SonarQube.
           sh 'npm run coverage'
         }
       }
@@ -76,7 +74,6 @@ pipeline {
   }
 
   post {
-    // Runs whether the build passed or failed.
     always {
       sh 'docker rm -f opsdesk-ci-mongo || true'
     }
