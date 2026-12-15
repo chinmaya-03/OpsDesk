@@ -16,6 +16,7 @@ pipeline {
   environment {
     TEST_MONGO_URI = 'mongodb://127.0.0.1:27018'
     SONAR_HOME = tool 'Sonar'
+    IMAGE_TAG = sh(script: 'git rev-parse --short HEAD', returnStdout: true).trim()
   }
 
   stages {
@@ -71,6 +72,24 @@ pipeline {
         sonarqube_code_quality()
       }
     }
+
+    stage('Docker: Build Images') {
+      steps {
+        dir('backend') {
+          docker_build('opsdesk-backend', env.IMAGE_TAG)
+        }
+        dir('frontend') {
+          docker_build('opsdesk-frontend', env.IMAGE_TAG)
+        }
+      }
+    }
+
+    stage('Docker: Push to Docker Hub') {
+      steps {
+        docker_push('dockerHub', 'opsdesk-backend', env.IMAGE_TAG)
+        docker_push('dockerHub', 'opsdesk-frontend', env.IMAGE_TAG)
+      }
+    }
   }
 
   post {
@@ -78,10 +97,10 @@ pipeline {
       sh 'docker rm -f opsdesk-ci-mongo || true'
     }
     success {
-      echo 'All tests and quality checks passed.'
+      send_email('SUCCESS')
     }
     failure {
-      echo 'Build failed. Open the red stage to see why.'
+      send_email('FAILED')
     }
   }
 }
