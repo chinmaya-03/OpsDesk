@@ -103,7 +103,7 @@ pipeline {
               git config user.name "jenkins"
               git config user.email "jenkins@opsdesk.local"
               git commit -m "ci: deploy image $IMAGE_TAG" helm
-              git push origin HEAD:feature/devops
+              git push origin HEAD:main
             fi
           '''
         }

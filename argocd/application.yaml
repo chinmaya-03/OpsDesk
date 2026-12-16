@@ -7,7 +7,7 @@ spec:
   project: default
   source:
     repoURL: https://github.com/chinmaya-03/OpsDesk.git
-    targetRevision: feature/devops
+    targetRevision: main
     path: helm/opsdesk
   destination:
     server: https://kubernetes.default.svc
