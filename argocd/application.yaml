@@ -1,0 +1,18 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: opsdesk
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/chinmaya-03/OpsDesk.git
+    targetRevision: main
+    path: helm/opsdesk
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: opsdesk
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

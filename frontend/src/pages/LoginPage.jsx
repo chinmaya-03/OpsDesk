@@ -36,7 +36,7 @@ function LoginPage() {
 
     try {
       await login(email, password);
-      navigate(redirectTo, { replace: true });
+      await navigate(redirectTo, { replace: true });
     } catch (error) {
       setErrorMessage(getErrorMessage(error));
       setIsSubmitting(false);

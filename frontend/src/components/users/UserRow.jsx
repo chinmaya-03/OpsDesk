@@ -22,12 +22,12 @@ function UserRow({ user, isCurrentUser, onChanged }) {
     setIsSaving(false);
   };
 
-  const handleRoleChange = (newRole) => {
-    save(() => changeUserRole(user._id, newRole));
+  const handleRoleChange = async (newRole) => {
+    await save(() => changeUserRole(user._id, newRole));
   };
 
-  const handleToggleActive = () => {
-    save(() => changeUserStatus(user._id, !user.isActive));
+  const handleToggleActive = async () => {
+    await save(() => changeUserStatus(user._id, !user.isActive));
   };
 
   // The server blocks admins from changing their own role or status (so they can't lock

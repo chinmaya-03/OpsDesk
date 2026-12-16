@@ -1,0 +1,10 @@
+# Files Docker must NOT copy into the image
+node_modules
+coverage
+tests
+.env
+.env.*
+*.log
+vitest.config.js
+Dockerfile
+.dockerignore

@@ -5,7 +5,7 @@ import { API_BASE_URL, TOKEN_STORAGE_KEY } from '../api/client.js';
 import { useAuth } from '../hooks/useAuth.js';
 
 // The API lives at http://host:5000/api, but Socket.IO listens on the server root (http://host:5000).
-const SOCKET_URL = new URL(API_BASE_URL).origin;
+const SOCKET_URL = new URL(API_BASE_URL, window.location.origin).origin;
 
 // Opens one live connection while someone is logged in, and closes it when they log out.
 function SocketProvider({ children }) {

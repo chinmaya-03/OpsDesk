@@ -20,8 +20,9 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: ['src/**/*.{js,jsx}'],
-      reporter: ['text', 'html', 'lcov'],
-      // A floor, so coverage can only go up. Pages are mostly covered by the e2e tests instead.
+      // projectRoot writes full paths like backend/src/app.js, which SonarQube needs.
+      reporter: ['text', 'html', ['lcov', { projectRoot: '..' }]],
+      // A floor, so coverage can only go up.
       thresholds: { lines: 30, statements: 30, functions: 25, branches: 30 },
     },
   },

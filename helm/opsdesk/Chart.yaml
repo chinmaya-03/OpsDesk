@@ -1,0 +1,4 @@
+apiVersion: v2
+name: opsdesk
+description: OpsDesk frontend and backend
+version: 1.0.0

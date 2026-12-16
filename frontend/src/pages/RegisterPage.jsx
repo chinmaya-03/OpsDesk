@@ -39,7 +39,7 @@ function RegisterPage() {
     setIsSubmitting(true);
     try {
       await register({ name, email, password });
-      navigate('/', { replace: true });
+      await navigate('/', { replace: true });
     } catch (error) {
       setErrorMessage(getErrorMessage(error));
       setIsSubmitting(false);

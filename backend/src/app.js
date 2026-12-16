@@ -13,6 +13,9 @@ import { errorHandler } from './middlewares/errorHandler.js';
 
 const app = express();
 
+// nginx sits in front of the API, so read the visitor's IP from the header it sends.
+app.set('trust proxy', 1);
+
 app.use(helmet());
 app.use(cors({ origin: env.clientUrl }));
 app.use(express.json({ limit: '50kb' }));

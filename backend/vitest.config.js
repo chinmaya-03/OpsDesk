@@ -22,7 +22,8 @@ export default defineConfig({
       include: ['src/**/*.js'],
       // server.js and db.js only start the real app; scripts are one-off admin tools.
       exclude: ['src/server.js', 'src/config/db.js'],
-      reporter: ['text', 'html', 'lcov'],
+      // projectRoot writes full paths like backend/src/app.js, which SonarQube needs.
+      reporter: ['text', 'html', ['lcov', { projectRoot: '..' }]],
       // `npm run coverage` fails if coverage drops below these numbers (today: ~90% lines).
       thresholds: { lines: 85, statements: 85, functions: 85, branches: 75 },
     },

@@ -82,7 +82,7 @@ function DashboardPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-semibold">Dashboard</h1>
-        <p className="mt-1 text-slate-600">Welcome back, {user.name}.</p>
+        <p className="mt-1 text-slate-600">Welcome back, {user.name}. Here is your overview.</p>
       </div>
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">

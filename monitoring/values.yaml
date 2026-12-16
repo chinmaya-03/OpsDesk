@@ -1,0 +1,35 @@
+# Open Grafana on port 32001 of every node
+grafana:
+  service:
+    type: NodePort
+    nodePort: 32001
+
+# AWS manages these parts of EKS, so Prometheus cannot read them
+kubeControllerManager:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeEtcd:
+  enabled: false
+kubeProxy:
+  enabled: false
+
+# Alert when the frontend or backend has no running pods for 1 minute
+additionalPrometheusRulesMap:
+  opsdesk:
+    groups:
+      - name: opsdesk
+        rules:
+          - alert: OpsDeskDown
+            expr: kube_deployment_status_replicas_available{namespace="opsdesk"} == 0
+            for: 1m
+            labels:
+              severity: critical
+            annotations:
+              summary: "{{ $labels.deployment }} has no running pods"
+
+# Read the email settings from the Secret made by create-alert-secret.sh
+alertmanager:
+  alertmanagerSpec:
+    useExistingSecret: true
+    configSecret: alertmanager-email

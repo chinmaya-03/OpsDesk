@@ -30,7 +30,7 @@ function ReportIncidentPage() {
     try {
       const incident = await createIncident({ title, description, priority, category });
       // Go straight to the new incident's page.
-      navigate(`/incidents/${incident._id}`);
+      await navigate(`/incidents/${incident._id}`);
     } catch (error) {
       setErrorMessage(getErrorMessage(error));
       setIsSubmitting(false);
