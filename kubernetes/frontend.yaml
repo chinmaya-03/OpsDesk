@@ -15,7 +15,7 @@ spec:
     spec:
       containers:
         - name: frontend
-          image: chinmayamadhavan/opsdesk-frontend:61c7d26
+          image: chinmayamadhavan/opsdesk-frontend:99f4a4b
           ports:
             - containerPort: 80
           readinessProbe:
