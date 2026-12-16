@@ -23,6 +23,10 @@ services:
       CLIENT_URL: http://localhost:8080
     ports:
       - "5000:5000"
+    networks:
+      default:
+        aliases:
+          - backend-service  # Same name as in Kubernetes
     depends_on:
       mongodb:
         condition: service_healthy  # Wait for MongoDB readiness
@@ -31,7 +35,7 @@ services:
     build:
       context: ./frontend
       args:
-        VITE_API_URL: http://localhost:5000/api  # Browser API URL
+        VITE_API_URL: /api  # nginx forwards /api to the backend
     image: opsdesk-frontend:local
     restart: unless-stopped
     ports:
