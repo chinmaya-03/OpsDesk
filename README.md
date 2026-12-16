@@ -4,6 +4,15 @@ A complete CI/CD and GitOps pipeline that takes a MERN application from `git pus
 
 The application is an incident management platform. This repository covers how it is built, tested, scanned, deployed and monitored.
 
+## Architecture
+
+![Architecture](docs/architecture.svg)
+
+1. A push to GitHub starts the Jenkins pipeline, which scans, tests and builds the code.
+2. Jenkins pushes the images to Docker Hub and writes the new image tag to Git.
+3. ArgoCD sees the new tag and deploys it to EKS.
+4. Prometheus and Grafana monitor the cluster, and Alertmanager sends an email if the app goes down.
+
 ## DevOps Tools
 
 | Area | Tools |
@@ -17,16 +26,6 @@ The application is an incident management platform. This repository covers how i
 | Cloud | AWS EC2, EKS, IAM |
 
 ## CI/CD Workflow
-
-```mermaid
-flowchart LR
-    Push[git push] --> Jenkins[Jenkins: scan, test, build]
-    Jenkins -->|push images| Hub[Docker Hub]
-    Jenkins -->|update image tag| Git[values.yaml in Git]
-    Git --> Argo[ArgoCD]
-    Argo -->|sync| EKS[AWS EKS]
-    Hub -->|pull images| EKS
-```
 
 | Stage | What happens |
 |---|---|
@@ -47,15 +46,7 @@ The shared functions are in [jenkins-shared-libraries](https://github.com/chinma
 
 ![SonarQube](docs/screenshots/sonarqube.png)
 
-## Kubernetes Architecture
-
-```mermaid
-flowchart LR
-    User[Browser] -->|port 31000| FE[Frontend pods: nginx + React]
-    FE -->|/api and /socket.io| BE[Backend pod: Express]
-    BE --> DB[(MongoDB Atlas)]
-    HPA[HPA: 2 to 5 pods] -.-> FE
-```
+## Kubernetes on AWS EKS
 
 - Only the frontend is reachable from outside, through a NodePort. nginx serves the React app and works as a reverse proxy for the backend, which stays private inside the cluster.
 - The database address and JWT secret are stored in a Kubernetes Secret, never in Git.
