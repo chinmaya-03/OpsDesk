@@ -1,26 +1,22 @@
-# OpsDesk
+# OpsDesk: End-to-End DevOps Project
 
-Cloud-native ITSM & incident management platform built with the MERN stack, deployed to AWS EKS with a Jenkins and ArgoCD pipeline.
+A complete CI/CD and GitOps pipeline that takes a MERN application from `git push` to AWS EKS, with security scanning, auto scaling, monitoring and email alerts.
 
-![OpsDesk dashboard](docs/screenshots/dashboard.png)
+The application is an incident management platform. This repository covers how it is built, tested, scanned, deployed and monitored.
 
-## Features
-- **Incidents:** report, assign, work, resolve, close and reopen incidents, with comments and a role-based workflow
-- **Roles:** users report incidents, engineers work on them, admins manage everything
-- **Service monitoring:** OpsDesk checks registered services on a timer and opens a P1 incident automatically when one goes down
-- **Live updates:** Socket.IO pushes new incidents, assignments and service outages to the browser instantly
-- **Dashboard:** headline numbers, charts by priority and by day, recent incidents and service health
-- **Security:** JWT auth, bcrypt passwords, rate-limited login, helmet headers, restricted CORS
+## DevOps Tools
 
-## Tech Stack
-- **Backend:** Node.js, Express 5, MongoDB (Atlas), Mongoose, JWT, Socket.IO
-- **Frontend:** React 19, Vite, Tailwind CSS 4, React Router, Axios, Recharts, Socket.IO client
-- **Testing:** Vitest, Supertest, React Testing Library
-- **CI/CD:** Jenkins with a shared library, Trivy, SonarQube, Docker Hub, ArgoCD
-- **Infrastructure:** Docker, AWS EC2, AWS EKS, Helm
-- **Monitoring:** Prometheus, Grafana, Alertmanager
+| Area | Tools |
+|---|---|
+| CI/CD | Jenkins (declarative pipeline and shared library) |
+| GitOps | ArgoCD |
+| Containers | Docker, Docker Compose, Docker Hub |
+| Orchestration | Kubernetes on AWS EKS, Helm |
+| Security and quality | Trivy, SonarQube |
+| Monitoring and alerts | Prometheus, Grafana, Alertmanager |
+| Cloud | AWS EC2, EKS, IAM |
 
-## How a change reaches production
+## CI/CD Workflow
 
 ```mermaid
 flowchart LR
@@ -32,20 +28,26 @@ flowchart LR
     Hub -->|pull images| EKS
 ```
 
-1. Jenkins checks GitHub every 5 minutes and builds new commits.
-2. If every check passes, it pushes the images to Docker Hub. The tag is the short Git commit hash.
-3. It writes the new tag to `helm/opsdesk/values.yaml` and commits it.
-4. ArgoCD sees that commit and updates the cluster.
+| Stage | What happens |
+|---|---|
+| Trivy | Scans the code and dependencies, and fails on high or critical vulnerabilities that have a fix |
+| Install, lint and test | Runs 130 automated tests for the backend and frontend |
+| SonarQube | Analyses the code and checks the quality gate |
+| Docker build and push | Builds both images and pushes them to Docker Hub, tagged with the Git commit |
+| Helm: Update Image Tag | Writes the new tag to `helm/opsdesk/values.yaml` and commits it |
+| Post actions | Cleans up and sends an email with the result |
 
-Jenkins sends an email after every build. It never needs access to the cluster, because ArgoCD pulls the changes from Git.
+If any stage fails, the pipeline stops and nothing is deployed. ArgoCD picks up the new tag from Git, so Jenkins never needs access to the cluster.
 
 ![Jenkins pipeline](docs/screenshots/jenkins-pipeline.png)
 
-The second build was made to fail on purpose. When a stage fails, the later stages are skipped, so no image is pushed and nothing is deployed.
+The shared functions are in [jenkins-shared-libraries](https://github.com/chinmaya-03/jenkins-shared-libraries).
+
+### Code quality with SonarQube
 
 ![SonarQube](docs/screenshots/sonarqube.png)
 
-## Architecture on Kubernetes
+## Kubernetes Architecture
 
 ```mermaid
 flowchart LR
@@ -55,36 +57,33 @@ flowchart LR
     HPA[HPA: 2 to 5 pods] -.-> FE
 ```
 
-- Only the frontend is reachable from outside (NodePort). nginx serves the React app and forwards API calls to the backend, which stays private inside the cluster.
-- The frontend scales from 2 to 5 pods when CPU goes above 50%.
-- The backend runs as one pod, because Socket.IO keeps its connections in memory. Running more would need a shared adapter such as Redis.
-- The database address and JWT secret are in a Kubernetes Secret, never in Git.
-
-### GitOps with ArgoCD
-ArgoCD keeps the cluster the same as Git. If someone deletes or changes something by hand, ArgoCD puts it back.
-
-![ArgoCD](docs/screenshots/argocd.png)
-
-### Auto scaling
-During a load test with Apache Bench, the frontend scaled from 2 to 5 pods in about 30 seconds.
-
-![HPA scaling](docs/screenshots/hpa-scaling.png)
-
-### Monitoring and alerts
-Grafana shows the same load test. The new pods appear as the CPU rises.
-
-![Grafana](docs/screenshots/grafana.png)
-
-If the frontend or backend has no running pods for 1 minute, Alertmanager sends an email.
-
-<img src="docs/screenshots/alert-email.png" alt="Alert email" width="450">
-
-<details>
-<summary>All pods running in the cluster</summary>
+- Only the frontend is reachable from outside, through a NodePort. nginx serves the React app and works as a reverse proxy for the backend, which stays private inside the cluster.
+- The database address and JWT secret are stored in a Kubernetes Secret, never in Git.
+- The backend runs as one pod, because Socket.IO keeps its connections in memory.
 
 ![Pods](docs/screenshots/pods.png)
 
-</details>
+## GitOps with ArgoCD
+
+ArgoCD keeps the cluster the same as Git. New commits are deployed automatically, and manual changes in the cluster are reverted.
+
+![ArgoCD](docs/screenshots/argocd.png)
+
+## Auto Scaling
+
+The Horizontal Pod Autoscaler adds frontend pods when CPU goes above 50%. During a load test with Apache Bench, it scaled from 2 to 5 pods in about 30 seconds.
+
+![HPA scaling](docs/screenshots/hpa-scaling.png)
+
+## Monitoring and Alerts
+
+Prometheus collects the metrics and Grafana shows them. This is the load test in Grafana:
+
+![Grafana](docs/screenshots/grafana.png)
+
+If the frontend or backend has no running pods for 1 minute, Alertmanager sends an email:
+
+<img src="docs/screenshots/alert-email.png" alt="Alert email" width="450">
 
 ## Project Structure
 
@@ -96,42 +95,6 @@ argocd/        ArgoCD application
 monitoring/    Prometheus and Grafana settings, alert rule
 kubernetes/    Namespace
 Jenkinsfile    CI/CD pipeline
-```
-
-The pipeline uses functions from [jenkins-shared-libraries](https://github.com/chinmaya-03/jenkins-shared-libraries).
-
-## Run with Docker
-
-Create a `.env` file in the project root:
-```
-JWT_SECRET=any-long-random-string
-```
-
-Then start the app, the API and MongoDB:
-```bash
-docker compose up -d --build
-```
-
-Open http://localhost:8080 and register an account. To make it an admin:
-```bash
-docker compose exec backend node scripts/setUserRole.js --email someone@example.com --role admin
-```
-
-## Run without Docker
-
-You need Node.js 22.9+ and a MongoDB connection string.
-
-```bash
-# Terminal 1: the API on http://localhost:5000
-cd backend
-npm install
-cp .env.example .env    # then fill in MONGO_URI and JWT_SECRET
-npm run dev
-
-# Terminal 2: the web app on http://localhost:5173
-cd frontend
-npm install
-npm run dev
 ```
 
 ## Deploy to EKS
@@ -172,28 +135,29 @@ helm install monitoring prometheus-community/kube-prometheus-stack -n monitoring
 eksctl delete cluster --name opsdesk --region ap-south-1 --wait
 ```
 
-## Testing
+## Run Locally with Docker
 
-There are 130 automated tests. None of them ever touches the real (Atlas) database.
-
-| Layer | What it checks | Tests | Command |
-|---|---|---|---|
-| Backend unit | Rules, middleware, models and services in isolation (no database) | 54 | `cd backend; npm run test:unit` |
-| Backend API | Real HTTP requests against the API and a throwaway MongoDB | 41 | `cd backend; npm run test:integration` |
-| Frontend | Components and pages in a fake browser (jsdom), with the API mocked | 35 | `cd frontend; npm test` |
-
-Line coverage is about 90% for the backend and 32% for the frontend. Run `npm run coverage` in either folder for a report.
-
-The API tests start their own MongoDB with `mongodb-memory-server`. If your computer blocks that download,
-run MongoDB in Docker and point the tests at it:
-
-```powershell
-docker run -d --name opsdesk-test-mongo -p 127.0.0.1:27018:27017 mongo:8
-$env:TEST_MONGO_URI = 'mongodb://127.0.0.1:27018'
-cd backend; npm test
+Create a `.env` file in the project root:
+```
+JWT_SECRET=any-long-random-string
 ```
 
-## Possible Improvements
-- HTTPS with a domain name, instead of a NodePort over HTTP
-- Redis adapter for Socket.IO, so the backend can run more than one pod
-- More frontend tests for the dashboard, services and users pages
+Then start the app, the API and MongoDB:
+```bash
+docker compose up -d --build
+```
+
+Open http://localhost:8080 and register an account. To make it an admin:
+```bash
+docker compose exec backend node scripts/setUserRole.js --email someone@example.com --role admin
+```
+
+## The Application
+
+![OpsDesk dashboard](docs/screenshots/dashboard.png)
+
+Users report incidents, engineers work on them, and admins manage everything. OpsDesk also checks registered services and opens an incident automatically when one goes down.
+
+- **Backend:** Node.js, Express 5, MongoDB Atlas, JWT, Socket.IO
+- **Frontend:** React 19, Vite, Tailwind CSS 4
+- **Tests:** Vitest, Supertest, React Testing Library
