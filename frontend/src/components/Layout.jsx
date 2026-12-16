@@ -31,9 +31,9 @@ function Layout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
     logout();
-    navigate('/login');
+    await navigate('/login');
   };
 
   return (
