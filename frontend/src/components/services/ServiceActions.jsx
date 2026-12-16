@@ -22,26 +22,26 @@ function ServiceActions({ service, onChanged, onDeleted }) {
     setRunningAction(null);
   };
 
-  const handleCheck = () => {
-    runAction('check', async () => {
+  const handleCheck = async () => {
+    await runAction('check', async () => {
       const updatedService = await runServiceCheck(service._id);
       onChanged(updatedService);
     });
   };
 
-  const handleToggleMonitoring = () => {
-    runAction('pause', async () => {
+  const handleToggleMonitoring = async () => {
+    await runAction('pause', async () => {
       const updatedService = await updateService(service._id, { isMonitored: !service.isMonitored });
       onChanged(updatedService);
     });
   };
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
     const isConfirmed = window.confirm(`Delete "${service.name}"? OpsDesk will stop watching it.`);
     if (!isConfirmed) {
       return;
     }
-    runAction('delete', async () => {
+    await runAction('delete', async () => {
       await deleteService(service._id);
       onDeleted(service._id);
     });
