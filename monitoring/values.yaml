@@ -1,0 +1,15 @@
+# Open Grafana on port 32001 of every node
+grafana:
+  service:
+    type: NodePort
+    nodePort: 32001
+
+# AWS manages these parts of EKS, so Prometheus cannot read them
+kubeControllerManager:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeEtcd:
+  enabled: false
+kubeProxy:
+  enabled: false
