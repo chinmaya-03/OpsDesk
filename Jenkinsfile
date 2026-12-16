@@ -16,7 +16,7 @@ pipeline {
   environment {
     TEST_MONGO_URI = 'mongodb://127.0.0.1:27018'
     SONAR_HOME = tool 'Sonar'
-    IMAGE_TAG = sh(script: 'git rev-parse --short HEAD', returnStdout: true).trim()
+    IMAGE_TAG = sh(script: 'git log -1 --format=%h -- backend frontend', returnStdout: true).trim()
   }
 
   stages {
@@ -88,6 +88,25 @@ pipeline {
       steps {
         docker_push('dockerHub', 'opsdesk-backend', env.IMAGE_TAG)
         docker_push('dockerHub', 'opsdesk-frontend', env.IMAGE_TAG)
+      }
+    }
+
+    stage('Helm: Update Image Tag') {
+      steps {
+        withCredentials([gitUsernamePassword(credentialsId: 'Github-cred')]) {
+          sh '''
+            sed -i "s/^imageTag:.*/imageTag: '$IMAGE_TAG'/" helm/opsdesk/values.yaml
+
+            if git diff --quiet helm; then
+              echo "Image tag is already up to date"
+            else
+              git config user.name "jenkins"
+              git config user.email "jenkins@opsdesk.local"
+              git commit -m "ci: deploy image $IMAGE_TAG" helm
+              git push origin HEAD:feature/devops
+            fi
+          '''
+        }
       }
     }
   }
