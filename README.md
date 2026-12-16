@@ -6,7 +6,7 @@ The application is an incident management platform. This repository covers how i
 
 ## Architecture
 
-![Architecture](docs/architecture.svg)
+![Architecture](docs/opsdesk-architecture.svg)
 
 1. A push to GitHub starts the Jenkins pipeline, which scans, tests and builds the code.
 2. Jenkins pushes the images to Docker Hub and writes the new image tag to Git.
