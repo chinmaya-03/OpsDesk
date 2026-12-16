@@ -1,0 +1,7 @@
+# Docker image tag (Git commit), the same for frontend and backend
+imageTag: "99f4a4b"
+
+# Auto scaling for the frontend
+minReplicas: 2
+maxReplicas: 5
+targetCPU: 50

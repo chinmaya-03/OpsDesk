@@ -15,7 +15,7 @@ spec:
     spec:
       containers:
         - name: backend
-          image: chinmayamadhavan/opsdesk-backend:99f4a4b
+          image: chinmayamadhavan/opsdesk-backend:{{ .Values.imageTag }}
           ports:
             - containerPort: 5000
           env:
